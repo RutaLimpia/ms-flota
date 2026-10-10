@@ -6,8 +6,9 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.6</version>
-        <relativePath/>
+        <version>4.0.8</version>
+        <relativePath/> 
+        
     </parent>
     <groupId>com.rutalimpia</groupId>
     <artifactId>flota</artifactId>

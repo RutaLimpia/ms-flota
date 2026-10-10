@@ -1,4 +1,5 @@
-package com.rutalimpia.flota;
+package com.rutalimpia.flota.model;
+
 
 import jakarta.persistence.*;
 

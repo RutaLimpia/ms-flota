@@ -1,4 +1,6 @@
-package com.rutalimpia.flota;
+package com.rutalimpia.flota.repository;
+
+import com.rutalimpia.flota.model.Camion;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;

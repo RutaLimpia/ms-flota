@@ -1,4 +1,7 @@
-package com.rutalimpia.flota;
+package com.rutalimpia.flota.controller;
+
+import com.rutalimpia.flota.model.Camion;
+import com.rutalimpia.flota.repository.CamionRepository;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
