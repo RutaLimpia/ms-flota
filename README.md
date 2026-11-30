@@ -1,49 +1,27 @@
-# RutaLimpia - Microservicios
+# RutaLimpia - Servicio de Flota
 
-4 microservicios Spring Boot (Java 21, Maven, JPA + MySQL):
+Administra los camiones y su disponibilidad. Puerto 8083. Base de datos: `db_flota` (MySQL).
 
-| Servicio        | Puerto | Base de datos     |
-|-----------------|--------|-------------------|
-| autenticacion   | 8081   | db_autenticacion  |
-| solicitudes     | 8082   | db_solicitudes    |
-| flota           | 8083   | db_flota          |
-| rutas           | 8084   | db_rutas          |
+## Endpoints
 
-## Requisitos
-- MySQL corriendo en localhost:3306 (usuario root / password root, ajustar en application.properties)
-- JDK 21+
+Ningún endpoint de este servicio se publica en API Gateway. Los consume la Lambda de asignación por red privada (ALB interno).
 
-## Ejecutar cada servicio
+| Método | Ruta | Uso |
+|---|---|---|
+| POST | `/v1/flota/camiones` | Registrar camión (`{patente, capacidad, conductorId, disponible}`). Administración. |
+| GET | `/v1/flota/camiones` | Listar camiones. |
+| GET | `/v1/flota/camiones/disponibles` | Camiones disponibles. Lo usa la Lambda de asignación. |
+| PUT | `/v1/flota/camiones/{id}/disponibilidad` | Body: `{disponible: true\|false}`. |
+| POST | `/v1/flota/camiones/{id}/reservar` | Reserva atómica: **200** si estaba disponible y queda reservado, **409** si ya no lo estaba. Lo usa la Lambda de asignación. |
+
+## Ejecutar
+
 ```
-cd autenticacion
-mvn spring-boot:run
+mvn spring-boot:run   # desde la carpeta ms-flota
 ```
-(igual en solicitudes, flota y rutas)
 
-## Endpoints principales
+## Pruebas
 
-### autenticacion (8081)
-- POST /auth/registro  {nombre, email, password, rol: "VECINO" | "CONDUCTOR"}
-- POST /auth/login     {email, password} -> {token, rol, nombre, id}
-
-### solicitudes (8082)
-- POST /solicitudes   {vecinoId, direccion, tipoResiduo, horarioPreferido} -> 202 + folio
-- GET  /solicitudes?vecinoId=1
-- GET  /solicitudes/{id}
-
-### flota (8083)
-- POST /flota/camiones  {patente, capacidad, conductorId, disponible}
-- GET  /flota/camiones
-- GET  /flota/camiones/disponibles
-- PUT  /flota/camiones/{id}/disponibilidad  {disponible: true|false}
-
-### rutas (8084)
-- POST /rutas/hojas  {conductorId, camionId, fecha}
-- GET  /rutas/conductor/{conductorId}/hojas
-- POST /rutas/paradas  {hojaRutaId, solicitudId, direccion, tipoResiduo}
-- GET  /rutas/hojas/{hojaRutaId}/paradas
-- PUT  /rutas/paradas/{id}/resultado  {estado: "REALIZADA" | "NO_REALIZADA"}
-
-## Notas
-- solicitudes publica un mensaje en SQS al crear la solicitud. Si `sqs.queue.url` está vacío en application.properties, solo lo registra en consola (modo local).
-- El nombre de la carpeta original "Proyecto predeterminado" impidió crear directorios de build (OneDrive/permisos), por eso el proyecto se copió a C:\Users\Diazl\rutalimpia.
+```
+mvn test
+```
