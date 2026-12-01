@@ -33,6 +33,7 @@ Ningún endpoint de este servicio se publica en API Gateway. Los consumen la Lam
 | PUT | `/v1/flota/camiones/{id}/disponibilidad` | Body: `{disponible: true\|false}`. Pone el camión en servicio o lo saca. |
 | POST | `/v1/flota/camiones/{id}/reservar` | Suma un retiro: **200** si reservó; **409** si está fuera de servicio, lleno o no existe. Lo usa la Lambda de asignación. |
 | POST | `/v1/flota/camiones/{id}/liberar` | Resta un retiro: **200** si liberó; **409** si no había nada que liberar (o no existe). Lo usan Rutas y la Lambda de asignación. |
+| GET | `/v1/flota/version` | Commit con el que se construyó la imagen (`{servicio, commit}`), tomado de `GIT_SHA`. Interno: no está publicado en API Gateway. Sirve para comprobar qué versión corre en el Swarm tras un push. |
 
 ## Ejecutar
 

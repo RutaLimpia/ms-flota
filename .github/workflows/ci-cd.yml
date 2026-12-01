@@ -112,6 +112,8 @@ jobs:
           tags: |
             ${{ steps.ecr.outputs.registry }}/rutalimpia/${{ env.SERVICIO }}:${{ github.sha }}
             ${{ steps.ecr.outputs.registry }}/rutalimpia/${{ env.SERVICIO }}:latest
+          build-args: |
+            GIT_SHA=${{ github.sha }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

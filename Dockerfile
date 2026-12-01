@@ -47,6 +47,10 @@ USER spring
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
 ENV PORT=8083
 
+# Commit con el que se construyó la imagen (lo informa GET /v1/flota/version)
+ARG GIT_SHA=desconocido
+ENV GIT_SHA=${GIT_SHA}
+
 EXPOSE 8083
 
 # Forma shell: ${PORT} se resuelve dentro del contenedor
