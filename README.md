@@ -1,18 +1,36 @@
 # RutaLimpia - Servicio de Flota
 
-Administra los camiones y su disponibilidad. Puerto 8083. Base de datos: `db_flota` (MySQL).
+Administra los camiones, su disponibilidad y su capacidad. Puerto 8083. Base de datos: `db_flota` (MySQL).
+
+## Modelo de capacidad
+
+| Campo | Significado |
+|---|---|
+| `capacidad` | Retiros que el camión puede tener asignados a la vez. Obligatoria y mayor que 0. |
+| `asignados` | Retiros asignados y aún pendientes. Parte en 0; solo lo cambian `reservar` y `liberar`. |
+| `disponible` | Camión **en servicio**. Lo enciende o apaga administración; no cambia al reservar. |
+
+Un camión puede recibir retiros si `disponible = true` y `asignados < capacidad`.
+
+- **Reservar** suma 1 cuando se le asigna un retiro. **Liberar** resta 1 cuando el retiro se cierra (lo hace Rutas al registrar el resultado) o cuando la asignación falla después de reservar (la Lambda).
+- Ambas operaciones son un único `UPDATE` con su condición, por lo que son **atómicas**: con varias réplicas no se supera la capacidad ni queda un valor negativo.
+- Sacar un camión de servicio no borra sus retiros: se pueden seguir liberando.
+- `liberar` no identifica el retiro: quien llama debe evitar repetirlo (Rutas guarda `camionLiberado` en la parada).
+
+La columna `asignados` se agrega sola (`ddl-auto=update`) con valor por defecto 0, así que las filas anteriores quedan en 0.
 
 ## Endpoints
 
-Ningún endpoint de este servicio se publica en API Gateway. Los consume la Lambda de asignación por red privada (ALB interno).
+Ningún endpoint de este servicio se publica en API Gateway. Los consumen la Lambda de asignación y Rutas por red privada.
 
 | Método | Ruta | Uso |
 |---|---|---|
-| POST | `/v1/flota/camiones` | Registrar camión (`{patente, capacidad, conductorId, disponible}`). Administración. |
+| POST | `/v1/flota/camiones` | Registrar camión (`{patente, capacidad, conductorId, disponible}`). **400** si `capacidad` falta o no es mayor que 0. `asignados` siempre parte en 0. Administración. |
 | GET | `/v1/flota/camiones` | Listar camiones. |
-| GET | `/v1/flota/camiones/disponibles` | Camiones disponibles. Lo usa la Lambda de asignación. |
-| PUT | `/v1/flota/camiones/{id}/disponibilidad` | Body: `{disponible: true\|false}`. |
-| POST | `/v1/flota/camiones/{id}/reservar` | Reserva atómica: **200** si estaba disponible y queda reservado, **409** si ya no lo estaba. Lo usa la Lambda de asignación. |
+| GET | `/v1/flota/camiones/disponibles` | Camiones en servicio y con capacidad libre. Lo usa la Lambda de asignación. |
+| PUT | `/v1/flota/camiones/{id}/disponibilidad` | Body: `{disponible: true\|false}`. Pone el camión en servicio o lo saca. |
+| POST | `/v1/flota/camiones/{id}/reservar` | Suma un retiro: **200** si reservó; **409** si está fuera de servicio, lleno o no existe. Lo usa la Lambda de asignación. |
+| POST | `/v1/flota/camiones/{id}/liberar` | Resta un retiro: **200** si liberó; **409** si no había nada que liberar (o no existe). Lo usan Rutas y la Lambda de asignación. |
 
 ## Ejecutar
 

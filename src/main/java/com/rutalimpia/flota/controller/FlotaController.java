@@ -34,17 +34,30 @@ public class FlotaController {
         return repository.findAll();
     }
 
+    // En servicio y con capacidad libre.
     @GetMapping("/camiones/disponibles")
     public List<Camion> disponibles() {
-        return repository.findByDisponibleTrue();
+        return repository.findConCapacidad();
     }
 
-    // Interno: lo invoca la Lambda de asignación. 409 si el camión ya no está disponible.
+    // Interno: lo invoca la Lambda de asignación. Suma un retiro al camión.
+    // 409 si está fuera de servicio, lleno o no existe.
     @PostMapping("/camiones/{id}/reservar")
     public ResponseEntity<?> reservar(@PathVariable Long id) {
         return service.reservar(id)
                 ? ResponseEntity.ok(Map.of("reservado", true))
-                : ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Camión no disponible"));
+                : ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "Camión no disponible o sin capacidad"));
+    }
+
+    // Interno: lo invocan Rutas (retiro cerrado) y la Lambda de asignación (asignación fallida).
+    // Resta un retiro. 409 si no había ninguno que liberar.
+    @PostMapping("/camiones/{id}/liberar")
+    public ResponseEntity<?> liberar(@PathVariable Long id) {
+        return service.liberar(id)
+                ? ResponseEntity.ok(Map.of("liberado", true))
+                : ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "El camión no tiene retiros que liberar"));
     }
 
     @PutMapping("/camiones/{id}/disponibilidad")
@@ -52,5 +65,10 @@ public class FlotaController {
         return service.cambiarDisponibilidad(id, body.get("disponible"))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> datoInvalido(IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
     }
 }

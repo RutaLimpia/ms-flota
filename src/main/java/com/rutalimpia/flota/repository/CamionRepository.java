@@ -11,11 +11,24 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 public interface CamionRepository extends JpaRepository<Camion, Long> {
-    List<Camion> findByDisponibleTrue();
 
-    // Atómico: devuelve 1 si el camión estaba disponible y quedó reservado, 0 si no.
+    // En servicio y con espacio para al menos un retiro más.
+    @Query("select c from Camion c where c.disponible = true and c.asignados < c.capacidad")
+    List<Camion> findConCapacidad();
+
+    // Atómico: suma un retiro solo si el camión está en servicio y le queda capacidad.
+    // Devuelve 1 si reservó y 0 si no. La condición se evalúa dentro del mismo UPDATE,
+    // así dos procesos no pueden superar la capacidad.
     @Modifying
     @Transactional
-    @Query("update Camion c set c.disponible = false where c.id = :id and c.disponible = true")
+    @Query("update Camion c set c.asignados = c.asignados + 1 "
+            + "where c.id = :id and c.disponible = true and c.asignados < c.capacidad")
     int reservar(@Param("id") Long id);
+
+    // Atómico: resta un retiro si había alguno. Devuelve 1 si liberó y 0 si no.
+    // No exige "disponible": un camión fuera de servicio igual cierra sus retiros.
+    @Modifying
+    @Transactional
+    @Query("update Camion c set c.asignados = c.asignados - 1 where c.id = :id and c.asignados > 0")
+    int liberar(@Param("id") Long id);
 }
