@@ -12,6 +12,7 @@ class VersionControllerTest {
     void devuelveElCommitConElQueSeConstruyoLaImagen() {
         Map<String, String> respuesta = new VersionController("abc123").version();
         assertEquals("flota", respuesta.get("servicio"));
+        assertEquals("Gestión de flota RutaLimpia", respuesta.get("descripcion"));
         assertEquals("abc123", respuesta.get("commit"));
     }
 }

@@ -21,6 +21,6 @@ public class VersionController {
 
     @GetMapping("/version")
     public Map<String, String> version() {
-        return Map.of("servicio", "flota", "commit", commit);
+        return Map.of("servicio", "flota", "descripcion", "Gestión de flota RutaLimpia", "commit", commit);
     }
 }

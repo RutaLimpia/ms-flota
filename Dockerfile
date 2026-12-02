@@ -5,8 +5,7 @@
 FROM maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 AS build
 WORKDIR /build
 
-# Solo el pom primero: la capa queda en caché mientras no cambie.
-# El cache mount conserva el repositorio de Maven entre builds sin guardarlo en la imagen.
+
 COPY pom.xml .
 RUN --mount=type=cache,target=/root/.m2 mvn -B dependency:go-offline
 
@@ -22,8 +21,7 @@ RUN cp target/*.jar app.jar \
 # eclipse-temurin:21-jre-alpine
 FROM eclipse-temurin@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
 
-# La imagen base trae paquetes de Alpine desactualizados (zlib y openssl, hallazgos del escaneo
-# de ECR). Se actualizan al construir: el digest fija la imagen base, no sus paquetes
+
 RUN apk upgrade --no-cache
 
 LABEL org.opencontainers.image.title="ms-flota" \
