@@ -67,6 +67,17 @@ public class FlotaController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // 204 si se eliminó, 404 si no existe y 409 si tiene retiros asignados.
+    @DeleteMapping("/camiones/{id}")
+    public ResponseEntity<?> eliminar(@PathVariable Long id) {
+        return switch (service.eliminar(id)) {
+            case ELIMINADO -> ResponseEntity.noContent().build();
+            case NO_EXISTE -> ResponseEntity.notFound().build();
+            case CON_RETIROS -> ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "El camión tiene retiros asignados: ciérralos antes de eliminarlo"));
+        };
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> datoInvalido(IllegalArgumentException e) {
         return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
