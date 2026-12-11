@@ -53,4 +53,22 @@ public class CamionService {
             return repository.save(c);
         });
     }
+
+    // Resultado de eliminar un camión.
+    public enum ResultadoEliminacion { ELIMINADO, NO_EXISTE, CON_RETIROS }
+
+    // No se elimina un camión con retiros asignados: sus paradas en Rutas quedarían
+    // apuntando a un camión inexistente. Primero hay que cerrarlos (liberar).
+    @Transactional
+    public ResultadoEliminacion eliminar(Long id) {
+        return repository.findById(id)
+                .map(c -> {
+                    if (c.getAsignados() > 0) {
+                        return ResultadoEliminacion.CON_RETIROS;
+                    }
+                    repository.delete(c);
+                    return ResultadoEliminacion.ELIMINADO;
+                })
+                .orElse(ResultadoEliminacion.NO_EXISTE);
+    }
 }
