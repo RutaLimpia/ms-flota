@@ -15,6 +15,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -78,5 +79,33 @@ class CamionServiceTest {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
         assertThat(service.cambiarDisponibilidad(99L, true)).isEmpty();
+    }
+
+    @Test
+    void eliminarCamionSinRetirosLoBorra() {
+        Camion libre = new Camion();
+        libre.setAsignados(0);
+        when(repository.findById(1L)).thenReturn(Optional.of(libre));
+
+        assertThat(service.eliminar(1L)).isEqualTo(CamionService.ResultadoEliminacion.ELIMINADO);
+        verify(repository).delete(libre);
+    }
+
+    @Test
+    void eliminarCamionConRetirosNoLoBorra() {
+        Camion ocupado = new Camion();
+        ocupado.setAsignados(1);
+        when(repository.findById(2L)).thenReturn(Optional.of(ocupado));
+
+        assertThat(service.eliminar(2L)).isEqualTo(CamionService.ResultadoEliminacion.CON_RETIROS);
+        verify(repository, never()).delete(any(Camion.class));
+    }
+
+    @Test
+    void eliminarCamionInexistenteDevuelveNoExiste() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThat(service.eliminar(99L)).isEqualTo(CamionService.ResultadoEliminacion.NO_EXISTE);
+        verify(repository, never()).delete(any(Camion.class));
     }
 }
